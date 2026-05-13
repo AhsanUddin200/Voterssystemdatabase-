@@ -45,16 +45,9 @@ $totalMale = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE gend
 $totalFemale = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE gender='female'");
 
 // ========== TANZEEM COUNTS (4 CARDS) ==========
-// 1. Islamic Jamiat Talba (Blue)
 $totalJamiatTalba = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE tanzeem LIKE '%Islamic Jamiat Talba%' OR tanzeem LIKE '%ijt%'");
-
-// 2. Islami Jamiat Talibat (Pink)
 $totalJamiatTalibat = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE tanzeem LIKE '%Islami Jamiat Talibat%' OR tanzeem LIKE '%ijtiyat%'");
-
-// 3. Jamaat-e-Islami (Green)
 $totalJamaat = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE tanzeem = 'Jamaat' OR tanzeem LIKE '%Jamaat-e-Islami%' OR tanzeem = 'jamaat'");
-
-// 4. Other Tanzeem (Gray)
 $totalOtherTanzeem = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE tanzeem IS NOT NULL AND tanzeem != '' AND tanzeem NOT LIKE '%Islamic Jamiat Talba%' AND tanzeem NOT LIKE '%ijt%' AND tanzeem NOT LIKE '%Islami Jamiat Talibat%' AND tanzeem NOT LIKE '%ijtiyat%' AND tanzeem != 'Jamaat' AND tanzeem != 'jamaat' AND tanzeem NOT LIKE '%Jamaat-e-Islami%'");
 
 // AGE BRACKETS
@@ -93,18 +86,63 @@ if ($halqaResult) {
 // Leadership percentage
 $totalArkaanCount = safe_fetch($conn, "SELECT COUNT(*) as total FROM members WHERE role='arkan' OR role='rukun'");
 
-// Get members by tanzeem for modal
-$tanzeemMembers = [];
+// Modal data
+$modalMembers = null;
+$modalTitle = '';
+$showModal = false;
+
+if(isset($_GET['view']) && !empty($_GET['view'])) {
+    $viewType = $_GET['view'];
+    $showModal = true;
+    
+    switch($viewType) {
+        case 'all':
+            $modalTitle = 'All Members';
+            $modalMembers = $conn->query("SELECT * FROM members ORDER BY name ASC");
+            break;
+        case 'arkan':
+            $modalTitle = 'Arkaan / Rukun Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE role='arkan' OR role='rukun' ORDER BY name ASC");
+            break;
+        case 'umeedwar':
+            $modalTitle = 'Umeedwar Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE role='umeedwar' ORDER BY name ASC");
+            break;
+        case 'karkun':
+            $modalTitle = 'Karkun Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE role='karkun' ORDER BY name ASC");
+            break;
+        case 'active':
+            $modalTitle = 'Active Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE status='active' ORDER BY name ASC");
+            break;
+        case 'male':
+            $modalTitle = 'Male Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE gender='male' ORDER BY name ASC");
+            break;
+        case 'female':
+            $modalTitle = 'Female Members';
+            $modalMembers = $conn->query("SELECT * FROM members WHERE gender='female' ORDER BY name ASC");
+            break;
+    }
+}
+
 if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
     $tanzeemType = $_GET['view_tanzeem'];
+    $showModal = true;
+    
     if($tanzeemType == 'talba') {
-        $tanzeemMembers = $conn->query("SELECT * FROM members WHERE tanzeem LIKE '%Islamic Jamiat Talba%' OR tanzeem LIKE '%ijt%'");
+        $modalTitle = 'Islamic Jamiat Talba Members';
+        $modalMembers = $conn->query("SELECT * FROM members WHERE tanzeem LIKE '%Islamic Jamiat Talba%' OR tanzeem LIKE '%ijt%' ORDER BY name ASC");
     } elseif($tanzeemType == 'talibat') {
-        $tanzeemMembers = $conn->query("SELECT * FROM members WHERE tanzeem LIKE '%Islami Jamiat Talibat%' OR tanzeem LIKE '%ijtiyat%'");
+        $modalTitle = 'Islami Jamiat Talibat Members';
+        $modalMembers = $conn->query("SELECT * FROM members WHERE tanzeem LIKE '%Islami Jamiat Talibat%' OR tanzeem LIKE '%ijtiyat%' ORDER BY name ASC");
     } elseif($tanzeemType == 'jamaat') {
-        $tanzeemMembers = $conn->query("SELECT * FROM members WHERE tanzeem = 'Jamaat' OR tanzeem LIKE '%Jamaat-e-Islami%' OR tanzeem = 'jamaat'");
+        $modalTitle = 'Jamaat-e-Islami Members';
+        $modalMembers = $conn->query("SELECT * FROM members WHERE tanzeem = 'Jamaat' OR tanzeem LIKE '%Jamaat-e-Islami%' OR tanzeem = 'jamaat' ORDER BY name ASC");
     } elseif($tanzeemType == 'other') {
-        $tanzeemMembers = $conn->query("SELECT * FROM members WHERE tanzeem IS NOT NULL AND tanzeem != '' AND tanzeem NOT LIKE '%Islamic Jamiat Talba%' AND tanzeem NOT LIKE '%ijt%' AND tanzeem NOT LIKE '%Islami Jamiat Talibat%' AND tanzeem NOT LIKE '%ijtiyat%' AND tanzeem != 'Jamaat' AND tanzeem != 'jamaat' AND tanzeem NOT LIKE '%Jamaat-e-Islami%'");
+        $modalTitle = 'Other Tanzeem Members';
+        $modalMembers = $conn->query("SELECT * FROM members WHERE tanzeem IS NOT NULL AND tanzeem != '' AND tanzeem NOT LIKE '%Islamic Jamiat Talba%' AND tanzeem NOT LIKE '%ijt%' AND tanzeem NOT LIKE '%Islami Jamiat Talibat%' AND tanzeem NOT LIKE '%ijtiyat%' AND tanzeem != 'Jamaat' AND tanzeem != 'jamaat' AND tanzeem NOT LIKE '%Jamaat-e-Islami%' ORDER BY name ASC");
     }
 }
 ?>
@@ -127,10 +165,31 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
             <i data-lucide="menu" class="w-5 h-5"></i> Dashboard Menu
         </h2>
         <ul class="space-y-2">
-            <li><a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700"><i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard</a></li>
-            <li><a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700"><i data-lucide="home" class="w-5 h-5"></i> Add Family</a></li>
-            <li><a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700"><i data-lucide="user-plus" class="w-5 h-5"></i> Add Member</a></li>
-            <li><a href="view_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700"><i data-lucide="users" class="w-5 h-5"></i> View Families</a></li>
+            <li>
+                <a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="home" class="w-5 h-5"></i> Add Family
+                </a>
+            </li>
+            <li>
+                <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
+                </a>
+            </li>
+            <li>
+                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="eye" class="w-5 h-5"></i> View Families
+                </a>
+            </li>
+            <li>
+                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
+                </a>
+            </li>
         </ul>
         <div class="mt-10 pt-6 border-t border-gray-100">
             <div class="text-xs text-gray-400 flex items-center gap-1"><i data-lucide="database" class="w-3 h-3"></i> Real-time analytics</div>
@@ -178,7 +237,7 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
             </div>
         </div>
 
-        <!-- TANZEEM CARDS - Row 2 (4 cards - CLICKABLE) -->
+        <!-- TANZEEM CARDS - Row 2 (4 cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
             <div class="bg-white rounded-2xl p-5 shadow-md border-l-8 border-blue-500 card-hover" onclick="window.location.href='?view_tanzeem=talba'">
                 <div class="flex justify-between items-start">
@@ -222,44 +281,67 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
         </div>
 
         <!-- MODAL / POPUP FOR MEMBERS LIST -->
-        <?php if(isset($_GET['view_tanzeem']) && $tanzeemMembers && $tanzeemMembers->num_rows > 0) { 
-            $title = '';
-            if($_GET['view_tanzeem'] == 'talba') $title = 'Islamic Jamiat Talba Members';
-            elseif($_GET['view_tanzeem'] == 'talibat') $title = 'Islami Jamiat Talibat Members';
-            elseif($_GET['view_tanzeem'] == 'jamaat') $title = 'Jamaat-e-Islami Members';
-            else $title = 'Other Tanzeem Members';
-        ?>
+        <?php if($showModal && $modalMembers && $modalMembers->num_rows > 0) { ?>
         <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="backdrop-filter: blur(3px);">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[80vh] overflow-hidden mx-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] overflow-hidden mx-4">
                 <div class="bg-[#006300] text-white px-6 py-4 flex justify-between items-center">
-                    <h3 class="text-xl font-bold"><?php echo $title; ?></h3>
+                    <h3 class="text-xl font-bold"><?php echo $modalTitle; ?></h3>
                     <button onclick="window.location.href='dashboard.php'" class="text-white hover:text-gray-200 text-2xl">&times;</button>
                 </div>
-                <div class="overflow-y-auto p-6 max-h-[calc(80vh-80px)]">
+                <div class="overflow-y-auto p-6 max-h-[calc(85vh-80px)]">
                     <table class="w-full text-left">
                         <thead class="bg-gray-100 sticky top-0">
                             <tr>
+                                <th class="p-3">#</th>
                                 <th class="p-3">Name</th>
                                 <th class="p-3">CNIC</th>
                                 <th class="p-3">Age</th>
                                 <th class="p-3">Gender</th>
                                 <th class="p-3">Halqa</th>
                                 <th class="p-3">Role</th>
+                                <th class="p-3">Tanzeem</th>
+                                <th class="p-3">Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php while($member = $tanzeemMembers->fetch_assoc()) { ?>
+                            <?php 
+                            $counter = 1;
+                            while($member = $modalMembers->fetch_assoc()) { 
+                            ?>
                             <tr class="border-b hover:bg-gray-50">
+                                <td class="p-3"><?php echo $counter++; ?></td>
                                 <td class="p-3 font-medium"><?php echo htmlspecialchars($member['name']); ?></td>
                                 <td class="p-3"><?php echo htmlspecialchars($member['cnic']); ?></td>
                                 <td class="p-3"><?php echo $member['age']; ?></td>
                                 <td class="p-3 capitalize"><?php echo $member['gender']; ?></td>
                                 <td class="p-3"><?php echo htmlspecialchars($member['halqa']); ?></td>
                                 <td class="p-3 capitalize"><?php echo $member['role'] ?: 'N/A'; ?></td>
+                                <td class="p-3"><?php echo htmlspecialchars($member['tanzeem']); ?></td>
+                                <td class="p-3">
+                                    <span class="px-2 py-1 rounded-full text-xs <?php echo ($member['status'] == 'active') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
+                                        <?php echo ucfirst($member['status']); ?>
+                                    </span>
+                                </td>
                             </tr>
                             <?php } ?>
                         </tbody>
                     </table>
+                </div>
+                <div class="bg-gray-100 px-6 py-3 flex justify-end">
+                    <button onclick="window.location.href='dashboard.php'" class="bg-[#006300] text-white px-5 py-2 rounded-lg hover:bg-green-700">Close</button>
+                </div>
+            </div>
+        </div>
+        <?php } elseif($showModal && (!$modalMembers || $modalMembers->num_rows == 0)) { ?>
+        <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="backdrop-filter: blur(3px);">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
+                <div class="bg-[#006300] text-white px-6 py-4 flex justify-between items-center">
+                    <h3 class="text-xl font-bold"><?php echo $modalTitle; ?></h3>
+                    <button onclick="window.location.href='dashboard.php'" class="text-white hover:text-gray-200 text-2xl">&times;</button>
+                </div>
+                <div class="p-8 text-center">
+                    <i data-lucide="users" class="w-16 h-16 text-gray-300 mx-auto mb-3"></i>
+                    <p class="text-gray-500 text-lg">No members found</p>
                 </div>
                 <div class="bg-gray-100 px-6 py-3 flex justify-end">
                     <button onclick="window.location.href='dashboard.php'" class="bg-[#006300] text-white px-5 py-2 rounded-lg hover:bg-green-700">Close</button>
@@ -338,8 +420,8 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                                     <td class='p-3 flex gap-2'>
                                         <a href='view_family.php?id={$row['id']}' class='bg-blue-500 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-600'>View</a>
                                         <a href='edit_family.php?id={$row['id']}' class='bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-green-700'>Edit</a>
-                                    </a>
-                                  </tr>";
+                                    </td>
+                                 </tr>";
                         }
                     } else {
                         echo "<tr><td colspan='4' class='p-8 text-center text-gray-400'>No families found.</td></tr>";
