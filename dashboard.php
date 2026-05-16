@@ -1,3 +1,11 @@
+<?php include "db.php"; ?>
+<?php
+session_start();
+// User ko bhi access do - Admin OR normal user dono dekh sakte hain
+$is_logged_in = isset($_SESSION['user_role']); // Agar user login hai to access de do
+// Ab admin ya user dono ko menu dikhega
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,8 +29,6 @@
     </style>
 </head>
 <body class="bg-[#eef3f8] text-gray-800">
-
-<?php include "db.php"; ?>
 
 <?php
 // ---------------------- SAFE METRICS WITH ERROR HANDLING -------------------------
@@ -159,40 +165,55 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
 </div>
 
 <div class="flex flex-col md:flex-row">
-    <!-- SIDEBAR -->
+    <!-- SIDEBAR - Ab user ko bhi access hai, admin aur user dono dekh sakte hain -->
     <aside class="w-full md:w-72 bg-white shadow-xl p-5 md:min-h-screen border-r border-gray-100">
         <h2 class="text-xl font-bold text-[#006300] flex items-center gap-2 mb-8">
             <i data-lucide="menu" class="w-5 h-5"></i> Dashboard Menu
         </h2>
-        <ul class="space-y-2">
-            <li>
-                <a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
-                </a>
-            </li>
-            <li>
-                <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="home" class="w-5 h-5"></i> Add Family
-                </a>
-            </li>
-            <li>
-                <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
-                </a>
-            </li>
-            <li>
-                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="eye" class="w-5 h-5"></i> View Families
-                </a>
-            </li>
-            <li>
-                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
-                </a>
-            </li>
-        </ul>
+    <ul class="space-y-2">
+    <li>
+        <a href="user_dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+        </a>
+    </li>
+    <li>
+        <a href="user_dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="user-circle" class="w-5 h-5"></i> User Dashboard
+        </a>
+    </li>
+    <li>
+        <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="home" class="w-5 h-5"></i> Add Family
+        </a>
+    </li>
+    <li>
+        <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
+        </a>
+    </li>
+    <li>
+        <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="eye" class="w-5 h-5"></i> View Families
+        </a>
+    </li>
+    <li>
+        <a href="all_families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
+        </a>
+    </li>
+    <li class="mt-4 pt-3 border-t border-gray-200">
+        <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
+            <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+        </a>
+    </li>
+</ul>
         <div class="mt-10 pt-6 border-t border-gray-100">
-            <div class="text-xs text-gray-400 flex items-center gap-1"><i data-lucide="database" class="w-3 h-3"></i> Real-time analytics</div>
+            <div class="text-xs text-gray-400 flex items-center gap-1">
+                <i data-lucide="database" class="w-3 h-3"></i> Real-time analytics
+            </div>
+            <div class="text-xs text-gray-400 flex items-center gap-1 mt-2">
+                <i data-lucide="users" class="w-3 h-3"></i> Access: User + Admin
+            </div>
         </div>
     </aside>
 
@@ -325,7 +346,7 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                             </tr>
                             <?php } ?>
                         </tbody>
-                    </table>
+                     </table>
                 </div>
                 <div class="bg-gray-100 px-6 py-3 flex justify-end">
                     <button onclick="window.location.href='dashboard.php'" class="bg-[#006300] text-white px-5 py-2 rounded-lg hover:bg-green-700">Close</button>
@@ -421,7 +442,7 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                                         <a href='view_family.php?id={$row['id']}' class='bg-blue-500 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-600'>View</a>
                                         <a href='edit_family.php?id={$row['id']}' class='bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-green-700'>Edit</a>
                                     </td>
-                                 </tr>";
+                                  </tr>";
                         }
                     } else {
                         echo "<tr><td colspan='4' class='p-8 text-center text-gray-400'>No families found.</td></tr>";
