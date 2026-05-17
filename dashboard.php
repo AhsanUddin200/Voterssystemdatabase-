@@ -176,43 +176,55 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
         <h2 class="text-xl font-bold text-[#006300] flex items-center gap-2 mb-8">
             <i data-lucide="menu" class="w-5 h-5"></i> Dashboard Menu
         </h2>
-        <ul class="space-y-2">
-            <li>
-                <a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700 bg-green-50 text-[#006300]">
-                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
-                </a>
-            </li>
-            <li>
-                <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="home" class="w-5 h-5"></i> Add Family
-                </a>
-            </li>
-            <li>
-                <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
-                </a>
-            </li>
-            <li>
-                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="eye" class="w-5 h-5"></i> View Families
-                </a>
-            </li>
-            <li>
-                <a href="all_families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
-                </a>
-            </li>
-            <li>
-                <a href="print_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-                    <i data-lucide="printer" class="w-5 h-5"></i> Print Report
-                </a>
-            </li>
-            <li class="mt-4 pt-3 border-t border-gray-200">
-                <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
-                    <i data-lucide="log-out" class="w-5 h-5"></i> Logout
-                </a>
-            </li>
-        </ul>
+       <ul class="space-y-2">
+    <li>
+        <a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700 bg-green-50 text-[#006300]">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+        </a>
+    </li>
+    <li>
+        <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="home" class="w-5 h-5"></i> Add Family
+        </a>
+    </li>
+    <li>
+        <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
+        </a>
+    </li>
+    <li>
+        <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="eye" class="w-5 h-5"></i> View Families
+        </a>
+    </li>
+    <li>
+        <a href="all_families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
+        </a>
+    </li>
+    <li>
+        <a href="print_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="printer" class="w-5 h-5"></i> Print Report
+        </a>
+    </li>
+    <li>
+        <a href="approve_user.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="user-check" class="w-5 h-5"></i> User Approvals
+            <?php
+            // Get pending count for badge
+            $pending_count_query = $conn->query("SELECT COUNT(*) as cnt FROM users WHERE status = 'pending'");
+            $pending_count = $pending_count_query ? $pending_count_query->fetch_assoc()['cnt'] : 0;
+            if($pending_count > 0): ?>
+                <span class="ml-auto bg-yellow-500 text-white text-xs px-2 py-0.5 rounded-full"><?php echo $pending_count; ?></span>
+            <?php endif; ?>
+        </a>
+    </li>
+    <li class="mt-4 pt-3 border-t border-gray-200">
+        <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
+            <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+        </a>
+    </li>
+</ul>
         <div class="mt-10 pt-6 border-t border-gray-100">
             <div class="text-xs text-gray-400 flex items-center gap-1">
                 <i data-lucide="database" class="w-3 h-3"></i> Real-time analytics
