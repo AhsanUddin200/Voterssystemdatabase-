@@ -1,4 +1,57 @@
-<?php include "db.php"; ?>
+<?php
+session_start();
+include "db.php";
+
+// Check if user is logged in
+if(!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header("Location: login.php");
+    exit();
+}
+
+// If admin tries to access user dashboard, redirect to admin dashboard
+if(isset($_SESSION['user_type']) && $_SESSION['user_type'] == 'admin') {
+    header("Location: dashboard.php");
+    exit();
+}
+
+$search_results = null;
+$search_type = '';
+$search_value = '';
+$view_family = isset($_GET['view_family']) ? intval($_GET['view_family']) : 0;
+
+// Handle search
+if (isset($_GET['search']) && !empty($_GET['search'])) {
+    $search_type = $_GET['search_type'] ?? 'name';
+    $search_value = mysqli_real_escape_string($conn, $_GET['search']);
+    
+    if ($search_type == 'name') {
+        $search_results = $conn->query("SELECT * FROM members WHERE name LIKE '%$search_value%' ORDER BY name ASC");
+    } elseif ($search_type == 'cnic') {
+        $search_results = $conn->query("SELECT * FROM members WHERE cnic LIKE '%$search_value%' ORDER BY name ASC");
+    } elseif ($search_type == 'phone') {
+        $search_results = $conn->query("SELECT * FROM members WHERE whatsapp LIKE '%$search_value%' ORDER BY name ASC");
+    }
+}
+
+// View single family data
+if ($view_family > 0) {
+    $family_info = $conn->query("SELECT * FROM families WHERE id = $view_family")->fetch_assoc();
+    $family_members = $conn->query("SELECT * FROM members WHERE family_id = $view_family ORDER BY family_role DESC, name ASC");
+}
+
+// For stats
+$totalMembers = 0;
+$totalFamilies = 0;
+$totalActive = 0;
+if (isset($conn) && $conn) {
+    $resMem = $conn->query("SELECT COUNT(*) as cnt FROM members");
+    if($resMem && $row = $resMem->fetch_assoc()) $totalMembers = $row['cnt'];
+    $resFam = $conn->query("SELECT COUNT(*) as cnt FROM families");
+    if($resFam && $row = $resFam->fetch_assoc()) $totalFamilies = $row['cnt'];
+    $resAct = $conn->query("SELECT COUNT(*) as cnt FROM members WHERE status = 'active'");
+    if($resAct && $row = $resAct->fetch_assoc()) $totalActive = $row['cnt'];
+}
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -35,49 +88,7 @@
 </head>
 <body class="bg-[#eef3f8] text-gray-800">
 
-<?php
-session_start();
-$is_admin = isset($_SESSION['user_role']) && $_SESSION['user_role'] == 'admin';
-$search_results = null;
-$search_type = '';
-$search_value = '';
-$view_family = isset($_GET['view_family']) ? intval($_GET['view_family']) : 0;
-
-// Handle search
-if (isset($_GET['search']) && !empty($_GET['search'])) {
-    $search_type = $_GET['search_type'] ?? 'name';
-    $search_value = mysqli_real_escape_string($conn, $_GET['search']);
-    
-    if ($search_type == 'name') {
-        $search_results = $conn->query("SELECT * FROM members WHERE name LIKE '%$search_value%' ORDER BY name ASC");
-    } elseif ($search_type == 'cnic') {
-        $search_results = $conn->query("SELECT * FROM members WHERE cnic LIKE '%$search_value%' ORDER BY name ASC");
-    } elseif ($search_type == 'phone') {
-        $search_results = $conn->query("SELECT * FROM members WHERE whatsapp LIKE '%$search_value%' ORDER BY name ASC");
-    }
-}
-
-// View single family data
-if ($view_family > 0) {
-    $family_info = $conn->query("SELECT * FROM families WHERE id = $view_family")->fetch_assoc();
-    $family_members = $conn->query("SELECT * FROM members WHERE family_id = $view_family ORDER BY family_role DESC, name ASC");
-}
-
-// For stats - ACTUAL DATABASE COUNTS
-$totalMembers = 0;
-$totalFamilies = 0;
-$totalActive = 0;
-if (isset($conn) && $conn) {
-    $resMem = $conn->query("SELECT COUNT(*) as cnt FROM members");
-    if($resMem && $row = $resMem->fetch_assoc()) $totalMembers = $row['cnt'];
-    $resFam = $conn->query("SELECT COUNT(*) as cnt FROM families");
-    if($resFam && $row = $resFam->fetch_assoc()) $totalFamilies = $row['cnt'];
-    $resAct = $conn->query("SELECT COUNT(*) as cnt FROM members WHERE status = 'active'");
-    if($resAct && $row = $resAct->fetch_assoc()) $totalActive = $row['cnt'];
-}
-?>
-
-<!-- TOP NAVBAR -->
+<!-- TOP NAVBAR WITH LOGOUT -->
 <div class="bg-[#006300] text-white px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center shadow-md sticky top-0 z-10 gap-3">
     <div class="flex items-center gap-3">
         <i data-lucide="shield" class="w-7 h-7"></i>
@@ -85,13 +96,11 @@ if (isset($conn) && $conn) {
     </div>
     <div class="flex gap-3 items-center">
         <div class="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium">
-            👤 User Access | Read Only
+            👤 Welcome, <?php echo htmlspecialchars($_SESSION['user_name']); ?>
         </div>
-        <?php if($is_admin) { ?>
-        <a href="dashboard.php" class="bg-white text-[#006300] px-4 py-2 rounded-full text-sm font-bold hover:bg-gray-100">
-            Admin Panel →
+        <a href="logout.php" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-full text-sm font-medium transition flex items-center gap-1">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
         </a>
-        <?php } ?>
     </div>
 </div>
 
@@ -256,8 +265,7 @@ if (isset($conn) && $conn) {
                             <a href="?view_family=<?php echo $member['family_id']; ?>&search_type=<?php echo $search_type; ?>&search=<?php echo urlencode($search_value); ?>" class="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600 transition whitespace-nowrap">
                                 <i data-lucide="eye" class="w-4 h-4 inline"></i> View Family
                             </a>
-                            <!-- NEW PRINT FAMILY BUTTON -->
-                            <a href="print_family.php" onclick="return setFamilyId(<?php echo $member['family_id']; ?>)" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition whitespace-nowrap">
+                            <a href="print_family.php?id=<?php echo $member['family_id']; ?>" target="_blank" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition whitespace-nowrap">
                                 <i data-lucide="printer" class="w-4 h-4 inline"></i> Print Family
                             </a>
                         </div>
@@ -286,7 +294,6 @@ if (isset($conn) && $conn) {
                 <a href="?search_type=<?php echo $search_type; ?>&search=<?php echo urlencode($search_value); ?>" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition text-sm">
                     ← Back to Results
                 </a>
-                <!-- PRINT FAMILY BUTTON IN FAMILY VIEW -->
                 <a href="print_family.php?id=<?php echo $view_family; ?>" target="_blank" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm flex items-center gap-2">
                     <i data-lucide="printer" class="w-4 h-4"></i> Print Family Report
                 </a>
@@ -339,30 +346,7 @@ if (isset($conn) && $conn) {
     <?php } ?>
 </div>
 
-<!-- JavaScript to store family ID in session/localStorage before redirecting -->
 <script>
-    function setFamilyId(familyId) {
-        // Store family ID in localStorage
-        localStorage.setItem('print_family_id', familyId);
-        // Also store in sessionStorage as backup
-        sessionStorage.setItem('print_family_id', familyId);
-        return true;
-    }
-    
-    // Check if we have stored family ID and redirect to print page
-    window.onload = function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const viewFamily = urlParams.get('view_family');
-        
-        // If print_family.php is loaded without ID, check storage
-        if (window.location.pathname.includes('print_family.php') && !window.location.search.includes('id=')) {
-            const storedId = localStorage.getItem('print_family_id') || sessionStorage.getItem('print_family_id');
-            if (storedId) {
-                window.location.href = 'print_family.php?id=' + storedId;
-            }
-        }
-    };
-    
     lucide.createIcons();
 </script>
 </body>

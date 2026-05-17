@@ -1,36 +1,13 @@
-<?php include "db.php"; ?>
 <?php
 session_start();
-// User ko bhi access do - Admin OR normal user dono dekh sakte hain
-$is_logged_in = isset($_SESSION['user_role']); // Agar user login hai to access de do
-// Ab admin ya user dono ko menu dikhega
-?>
+include "db.php";
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Analytics Dashboard | Voter Registration System</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body { background: #eef3f8; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; }
-        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.1); }
-        .sidebar-link { transition: all 0.2s; }
-        .sidebar-link:hover { background-color: #e6f7e6; color: #006300; }
-        .stat-number { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
-        .data-table th { font-weight: 600; letter-spacing: 0.3px; }
-        .search-input:focus { ring: 2px solid #006300; border-color: #006300; outline: none; }
-        .modal { transition: all 0.3s ease; }
-    </style>
-</head>
-<body class="bg-[#eef3f8] text-gray-800">
+// Check if admin is logged in
+if(!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true || $_SESSION['user_type'] != 'admin') {
+    header("Location: login.php");
+    exit();
+}
 
-<?php
 // ---------------------- SAFE METRICS WITH ERROR HANDLING -------------------------
 function safe_fetch($conn, $sql) {
     $result = $conn->query($sql);
@@ -153,71 +130,95 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
 }
 ?>
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Analytics Dashboard | Voter Registration System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background: #eef3f8; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.1); }
+        .sidebar-link { transition: all 0.2s; }
+        .sidebar-link:hover { background-color: #e6f7e6; color: #006300; }
+        .stat-number { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
+        .data-table th { font-weight: 600; letter-spacing: 0.3px; }
+        .search-input:focus { ring: 2px solid #006300; border-color: #006300; outline: none; }
+        .modal { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-[#eef3f8] text-gray-800">
+
 <!-------------------- TOP NAVBAR -------------------->
 <div class="bg-[#006300] text-white px-6 py-4 flex justify-between items-center shadow-md sticky top-0 z-10">
     <div class="flex items-center gap-3">
         <i data-lucide="shield" class="w-7 h-7"></i>
         <h1 class="text-2xl font-bold tracking-tight">Voter Registration System</h1>
     </div>
-    <div class="bg-white/20 backdrop-blur-sm px-5 py-2 rounded-full text-sm font-medium shadow-inner">
-        📊 Smart Analytics Dashboard
+    <div class="flex items-center gap-3">
+        <div class="bg-white/20 backdrop-blur-sm px-5 py-2 rounded-full text-sm font-medium shadow-inner">
+            📊 Admin Analytics Dashboard
+        </div>
+        <a href="logout.php" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-full text-sm font-medium transition">
+            Logout
+        </a>
     </div>
 </div>
 
 <div class="flex flex-col md:flex-row">
-    <!-- SIDEBAR - Ab user ko bhi access hai, admin aur user dono dekh sakte hain -->
+    <!-- SIDEBAR -->
     <aside class="w-full md:w-72 bg-white shadow-xl p-5 md:min-h-screen border-r border-gray-100">
         <h2 class="text-xl font-bold text-[#006300] flex items-center gap-2 mb-8">
             <i data-lucide="menu" class="w-5 h-5"></i> Dashboard Menu
         </h2>
-    <ul class="space-y-2">
-    <li>
-        <a href="user_dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
-        </a>
-    </li>
-    <li>
-        <a href="user_dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="user-circle" class="w-5 h-5"></i> User Dashboard
-        </a>
-    </li>
-    <li>
-        <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="home" class="w-5 h-5"></i> Add Family
-        </a>
-    </li>
-    <li>
-        <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
-        </a>
-    </li>
-    <li>
-        <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="eye" class="w-5 h-5"></i> View Families
-        </a>
-    </li>
-    <li>
-        <a href="all_families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
-        </a>
-    </li>
-    <li>
-        <a href="print_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
-            <i data-lucide="printer" class="w-5 h-5"></i> Print Report
-        </a>
-    </li>
-    <li class="mt-4 pt-3 border-t border-gray-200">
-        <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
-            <i data-lucide="log-out" class="w-5 h-5"></i> Logout
-        </a>
-    </li>
-</ul>
+        <ul class="space-y-2">
+            <li>
+                <a href="dashboard.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700 bg-green-50 text-[#006300]">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="add_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="home" class="w-5 h-5"></i> Add Family
+                </a>
+            </li>
+            <li>
+                <a href="add_member.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i> Add Member
+                </a>
+            </li>
+            <li>
+                <a href="families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="eye" class="w-5 h-5"></i> View Families
+                </a>
+            </li>
+            <li>
+                <a href="all_families.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
+                </a>
+            </li>
+            <li>
+                <a href="print_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+                    <i data-lucide="printer" class="w-5 h-5"></i> Print Report
+                </a>
+            </li>
+            <li class="mt-4 pt-3 border-t border-gray-200">
+                <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
+                    <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+                </a>
+            </li>
+        </ul>
         <div class="mt-10 pt-6 border-t border-gray-100">
             <div class="text-xs text-gray-400 flex items-center gap-1">
                 <i data-lucide="database" class="w-3 h-3"></i> Real-time analytics
             </div>
             <div class="text-xs text-gray-400 flex items-center gap-1 mt-2">
-                <i data-lucide="users" class="w-3 h-3"></i> Access: User + Admin
+                <i data-lucide="users" class="w-3 h-3"></i> Access: Admin Only
             </div>
         </div>
     </aside>
@@ -317,17 +318,7 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                 <div class="overflow-y-auto p-6 max-h-[calc(85vh-80px)]">
                     <table class="w-full text-left">
                         <thead class="bg-gray-100 sticky top-0">
-                            <tr>
-                                <th class="p-3">#</th>
-                                <th class="p-3">Name</th>
-                                <th class="p-3">CNIC</th>
-                                <th class="p-3">Age</th>
-                                <th class="p-3">Gender</th>
-                                <th class="p-3">Halqa</th>
-                                <th class="p-3">Role</th>
-                                <th class="p-3">Tanzeem</th>
-                                <th class="p-3">Status</th>
-                            </tr>
+                            <tr><th class="p-3">#</th><th class="p-3">Name</th><th class="p-3">CNIC</th><th class="p-3">Age</th><th class="p-3">Gender</th><th class="p-3">Halqa</th><th class="p-3">Role</th><th class="p-3">Tanzeem</th><th class="p-3">Status</th></tr>
                         </thead>
                         <tbody>
                             <?php 
@@ -343,15 +334,11 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                                 <td class="p-3"><?php echo htmlspecialchars($member['halqa']); ?></td>
                                 <td class="p-3 capitalize"><?php echo $member['role'] ?: 'N/A'; ?></td>
                                 <td class="p-3"><?php echo htmlspecialchars($member['tanzeem']); ?></td>
-                                <td class="p-3">
-                                    <span class="px-2 py-1 rounded-full text-xs <?php echo ($member['status'] == 'active') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
-                                        <?php echo ucfirst($member['status']); ?>
-                                    </span>
-                                </td>
+                                <td class="p-3"><span class="px-2 py-1 rounded-full text-xs <?php echo ($member['status'] == 'active') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>"><?php echo ucfirst($member['status']); ?></span></td>
                             </tr>
                             <?php } ?>
                         </tbody>
-                     </table>
+                    </table>
                 </div>
                 <div class="bg-gray-100 px-6 py-3 flex justify-end">
                     <button onclick="window.location.href='dashboard.php'" class="bg-[#006300] text-white px-5 py-2 rounded-lg hover:bg-green-700">Close</button>
@@ -447,7 +434,7 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
                                         <a href='view_family.php?id={$row['id']}' class='bg-blue-500 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-600'>View</a>
                                         <a href='edit_family.php?id={$row['id']}' class='bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-green-700'>Edit</a>
                                     </td>
-                                  </tr>";
+                                   </tr>";
                         }
                     } else {
                         echo "<tr><td colspan='4' class='p-8 text-center text-gray-400'>No families found.</td></tr>";
