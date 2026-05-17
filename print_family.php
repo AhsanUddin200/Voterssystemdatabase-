@@ -21,21 +21,17 @@ function getFamilyMembers($conn, $family_id) {
     return $conn->query("SELECT * FROM members WHERE family_id = $family_id");
 }
 
-// Function to get family head (first try role='head', then first member)
+// Function to get family head
 function getFamilyHead($conn, $family_id) {
-    // First try to find member with role = 'head'
     $result = $conn->query("SELECT name FROM members WHERE family_id = $family_id AND family_role = 'head' LIMIT 1");
     if($result && $result->num_rows > 0) {
         return $result->fetch_assoc()['name'];
     }
-    
-    // If no head found, get the first member of the family
     $result = $conn->query("SELECT name FROM members WHERE family_id = $family_id ORDER BY id ASC LIMIT 1");
     if($result && $result->num_rows > 0) {
         return $result->fetch_assoc()['name'];
     }
-    
-    return "No member found";
+    return "Not Assigned";
 }
 
 // Function to get family by ID
@@ -56,7 +52,7 @@ function getFamilyByName($conn, $family_name) {
     return null;
 }
 
-// Function to get family by Head Name (search in members table)
+// Function to get family by Head Name
 function getFamilyByHeadName($conn, $head_name) {
     $result = $conn->query("SELECT DISTINCT f.* FROM families f 
                             LEFT JOIN members m ON f.id = m.family_id 
@@ -81,9 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $search_by = isset($_POST['search_by']) ? $_POST['search_by'] : 'id';
     
     if ($print_type == 'member') {
-        // Search for member by CNIC or Name
         $member = getMemberBySearch($conn, $search_term);
-        
         if ($member) {
             printMemberPDF($conn, $member);
         } else {
@@ -91,9 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     } 
     elseif ($print_type == 'family') {
-        // Search for family based on search type
         $family = null;
-        
         if($search_by == 'id' && is_numeric($search_term)) {
             $family = getFamilyById($conn, $search_term);
         } elseif($search_by == 'family_name') {
@@ -114,161 +106,382 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 function printMemberPDF($conn, $member) {
     $dompdf = new Dompdf();
     
-    $vote_badge = ($member['vote_at_current'] == 'yes' || $member['vote_at_current'] == 'Yes' || $member['vote_at_current'] == 1) 
-        ? '✓ Voted' : '✗ Not Voted';
+    $vote_value = trim($member['vote_at_current']);
+    $has_voted = ($vote_value == 'yes' || $vote_value == 'Yes' || $vote_value == '1');
+    $vote_text = $has_voted ? 'VOTED' : 'NOT VOTED';
+    $transfer_date = !empty($member['vote_transfer_date']) ? date('d/m/Y', strtotime($member['vote_transfer_date'])) : 'N/A';
     
-    $html = <<<HTML
+    $html = '
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
-        <title>Member Report - {$member['name']}</title>
+        <title>Member Report - ' . htmlspecialchars($member['name']) . '</title>
         <style>
-            body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; }
-            .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #2196F3; padding-bottom: 20px; }
-            .header h1 { color: #2196F3; }
-            .member-card { border: 2px solid #2196F3; border-radius: 10px; padding: 30px; max-width: 600px; margin: 0 auto; }
-            .member-header { background: #2196F3; color: white; padding: 15px; margin: -30px -30px 20px -30px; border-radius: 10px 10px 0 0; font-size: 24px; text-align: center; }
-            .detail { margin-bottom: 15px; padding: 10px; background: #f5f5f5; border-radius: 5px; }
-            .detail strong { display: inline-block; width: 120px; }
-            .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #999; }
+            body { 
+                font-family: Arial, sans-serif; 
+                margin: 20px; 
+                color: #000000;
+            }
+            .header {
+                text-align: center;
+                margin-bottom: 20px;
+                border-bottom: 1px solid #000;
+                padding-bottom: 10px;
+            }
+            .header h1 {
+                font-size: 20px;
+                margin: 0;
+                color: #000000;
+            }
+            .header p {
+                font-size: 12px;
+                margin: 5px 0 0 0;
+                color: #000000;
+            }
+            .member-info {
+                margin-bottom: 20px;
+            }
+            .section {
+                margin-bottom: 15px;
+            }
+            .section-title {
+                font-weight: bold;
+                font-size: 14px;
+                background: #f0f0f0;
+                padding: 5px;
+                margin-bottom: 10px;
+                color: #000000;
+            }
+            .row {
+                margin: 5px 0;
+                padding: 3px;
+            }
+            .label {
+                font-weight: bold;
+                display: inline-block;
+                width: 150px;
+                color: #000000;
+            }
+            .value {
+                display: inline-block;
+                color: #000000;
+            }
+            .footer {
+                text-align: center;
+                font-size: 10px;
+                margin-top: 20px;
+                border-top: 1px solid #ccc;
+                padding-top: 10px;
+                color: #000000;
+            }
         </style>
     </head>
     <body>
         <div class="header">
-            <h1>📄 Individual Member Report</h1>
+            <h1>INDIVIDUAL MEMBER REPORT</h1>
             <p>Voter Management System</p>
         </div>
-        <div class="member-card">
-            <div class="member-header">
-                👤 Member Details
+        
+        <div class="member-info">
+            <div class="row">
+                <span class="label">Member Name:</span>
+                <span class="value">' . htmlspecialchars($member['name']) . '</span>
             </div>
-            <div class="detail">
-                <strong>Full Name:</strong> {$member['name']}
+            <div class="row">
+                <span class="label">CNIC Number:</span>
+                <span class="value">' . htmlspecialchars($member['cnic']) . '</span>
             </div>
-            <div class="detail">
-                <strong>CNIC:</strong> {$member['cnic']}
+            <div class="row">
+                <span class="label">WhatsApp:</span>
+                <span class="value">' . htmlspecialchars($member['whatsapp']) . '</span>
             </div>
-            <div class="detail">
-                <strong>WhatsApp:</strong> {$member['whatsapp']}
+            <div class="row">
+                <span class="label">Gender:</span>
+                <span class="value">' . ucfirst($member['gender']) . '</span>
             </div>
-            <div class="detail">
-                <strong>Address:</strong> {$member['current_address']}
+            <div class="row">
+                <span class="label">Education:</span>
+                <span class="value">' . htmlspecialchars($member['education']) . '</span>
             </div>
-            <div class="detail">
-                <strong>Vote Status:</strong> $vote_badge
-            </div>
-            <div class="detail">
-                <strong>Family ID:</strong> {$member['family_id']}
-            </div>
-            <div class="detail">
-                <strong>Family Role:</strong> {$member['family_role']}
+            <div class="row">
+                <span class="label">Family Role:</span>
+                <span class="value">' . ucfirst($member['family_role']) . '</span>
             </div>
         </div>
+        
+        <div class="section">
+            <div class="section-title">ADDRESS INFORMATION</div>
+            <div class="row">
+                <span class="label">Current Address:</span>
+                <span class="value">' . htmlspecialchars($member['current_address']) . '</span>
+            </div>
+            <div class="row">
+                <span class="label">Halqa/Constituency:</span>
+                <span class="value">' . htmlspecialchars($member['halqa']) . '</span>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">VOTE INFORMATION</div>
+            <div class="row">
+                <span class="label">Current Vote Status:</span>
+                <span class="value">' . $vote_text . '</span>
+            </div>
+            <div class="row">
+                <span class="label">Old Vote Location:</span>
+                <span class="value">' . (!empty($member['old_vote_location']) ? htmlspecialchars($member['old_vote_location']) : 'N/A') . '</span>
+            </div>
+            <div class="row">
+                <span class="label">Vote Transfer Date:</span>
+                <span class="value">' . $transfer_date . '</span>
+            </div>
+            <div class="row">
+                <span class="label">Transfer Reason:</span>
+                <span class="value">' . (!empty($member['vote_transfer_reason']) ? htmlspecialchars($member['vote_transfer_reason']) : 'N/A') . '</span>
+            </div>
+            <div class="row">
+                <span class="label">Transfer Notes:</span>
+                <span class="value">' . (!empty($member['vote_transfer_notes']) ? htmlspecialchars($member['vote_transfer_notes']) : 'N/A') . '</span>
+            </div>
+        </div>
+        
         <div class="footer">
-            <p>Generated on: " . date('d-m-Y h:i A') . "</p>
+            <p>Report Generated: ' . date('d-m-Y h:i A') . '</p>
         </div>
     </body>
-    </html>
-    HTML;
+    </html>';
     
     $dompdf->loadHtml($html);
     $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();
-    $dompdf->stream("Member_{$member['name']}_Report.pdf", array("Attachment" => 1));
+    $dompdf->stream("Member_" . $member['name'] . "_Report.pdf", array("Attachment" => 1));
     exit();
 }
 
 // Function to print family PDF
 function printFamilyPDF($conn, $family) {
     $dompdf = new Dompdf();
-    
     $members = getFamilyMembers($conn, $family['id']);
-    
-    // Get family head
     $head_name = getFamilyHead($conn, $family['id']);
     
-    $html = <<<HTML
+    $html = '
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
-        <title>Family Report - {$family['family_name']}</title>
+        <title>Family Report - ' . htmlspecialchars($family['family_name']) . '</title>
         <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; }
-            .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #2196F3; padding-bottom: 20px; }
-            .header h1 { color: #2196F3; }
-            .family-info { background: #f5f5f5; padding: 15px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #2196F3; }
-            .family-info p { margin: 5px 0; }
-            .members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; margin-top: 20px; }
-            .member-card { background: white; border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); page-break-inside: avoid; }
-            .member-header { background: #2196F3; color: white; padding: 10px; margin: -20px -20px 15px -20px; border-radius: 10px 10px 0 0; font-weight: bold; }
-            .detail { margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #f0f0f0; }
-            .detail strong { display: inline-block; width: 100px; }
-            .badge-yes { background: #4CAF50; color: white; padding: 3px 8px; border-radius: 4px; display: inline-block; }
-            .badge-no { background: #f44336; color: white; padding: 3px 8px; border-radius: 4px; display: inline-block; }
-            .badge-head { background: #FF9800; color: white; padding: 3px 8px; border-radius: 4px; display: inline-block; font-size: 12px; margin-left: 10px; }
-            .footer { text-align: center; margin-top: 40px; font-size: 12px; color: #999; }
+            body { 
+                font-family: Arial, sans-serif; 
+                margin: 20px; 
+                color: #000000;
+            }
+            .header {
+                text-align: center;
+                margin-bottom: 20px;
+                border-bottom: 2px solid #000;
+                padding-bottom: 10px;
+            }
+            .header h1 {
+                font-size: 24px;
+                margin: 0;
+                color: #000000;
+            }
+            .header p {
+                font-size: 12px;
+                margin: 5px 0 0 0;
+                color: #000000;
+            }
+            .family-info {
+                margin-bottom: 20px;
+                padding: 15px;
+                border: 1px solid #000;
+                background: #f9f9f9;
+            }
+            .family-info h3 {
+                margin: 0 0 10px 0;
+                color: #000000;
+            }
+            .family-info-row {
+                margin: 5px 0;
+            }
+            .family-label {
+                font-weight: bold;
+                display: inline-block;
+                width: 120px;
+                color: #000000;
+            }
+            .family-value {
+                display: inline-block;
+                color: #000000;
+            }
+            .members-section {
+                margin-top: 20px;
+            }
+            .section-title {
+                font-weight: bold;
+                font-size: 18px;
+                background: #000;
+                color: #fff;
+                padding: 8px;
+                margin: 15px 0 10px 0;
+            }
+            .member-card {
+                border: 1px solid #ccc;
+                margin-bottom: 15px;
+                padding: 10px;
+                page-break-inside: avoid;
+                background: #fff;
+            }
+            .member-name {
+                font-weight: bold;
+                font-size: 16px;
+                background: #2196F3;
+                color: #fff;
+                padding: 8px;
+                margin: -10px -10px 10px -10px;
+            }
+            .member-detail {
+                margin: 5px 0;
+                padding: 2px;
+            }
+            .detail-label {
+                font-weight: bold;
+                display: inline-block;
+                width: 140px;
+                color: #000000;
+            }
+            .detail-value {
+                display: inline-block;
+                color: #000000;
+            }
+            .vote-yes {
+                color: #4CAF50;
+                font-weight: bold;
+            }
+            .vote-no {
+                color: #f44336;
+                font-weight: bold;
+            }
+            .footer {
+                text-align: center;
+                font-size: 10px;
+                margin-top: 20px;
+                border-top: 1px solid #ccc;
+                padding-top: 10px;
+                color: #000000;
+            }
         </style>
     </head>
     <body>
         <div class="header">
-            <h1>🏠 Family Report</h1>
+            <h1>COMPLETE FAMILY REPORT</h1>
             <p>Voter Management System</p>
         </div>
+        
         <div class="family-info">
-            <h3>Family Name: {$family['family_name']}</h3>
-            <p><strong>Family ID:</strong> #{$family['id']}</p>
-            <p><strong>Family Head:</strong> $head_name</p>
-            <p><strong>Total Members:</strong> {$members->num_rows}</p>
-            <p><strong>Created At:</strong> {$family['created_at']}</p>
+            <h3>FAMILY INFORMATION</h3>
+            <div class="family-info-row">
+                <span class="family-label">Family Name:</span>
+                <span class="family-value">' . htmlspecialchars($family['family_name']) . '</span>
+            </div>
+            <div class="family-info-row">
+                <span class="family-label">Family ID:</span>
+                <span class="family-value">#' . $family['id'] . '</span>
+            </div>
+            <div class="family-info-row">
+                <span class="family-label">Family Head:</span>
+                <span class="family-value">' . htmlspecialchars($head_name) . '</span>
+            </div>
+            <div class="family-info-row">
+                <span class="family-label">Total Members:</span>
+                <span class="family-value">' . $members->num_rows . '</span>
+            </div>
+            <div class="family-info-row">
+                <span class="family-label">Created Date:</span>
+                <span class="family-value">' . $family['created_at'] . '</span>
+            </div>
         </div>
-        <div class="members-grid">
-HTML;
+        
+        <div class="members-section">
+            <div class="section-title">FAMILY MEMBERS DETAILS</div>';
     
     if ($members && $members->num_rows > 0) {
         while ($row = $members->fetch_assoc()) {
-            $vote_class = ($row['vote_at_current'] == 'yes' || $row['vote_at_current'] == 'Yes' || $row['vote_at_current'] == 1) 
-                ? 'badge-yes' : 'badge-no';
-            $vote_text = ($row['vote_at_current'] == 'yes' || $row['vote_at_current'] == 'Yes' || $row['vote_at_current'] == 1) 
-                ? '✓ Voted' : '✗ Not Voted';
-            
+            $vote_value = trim($row['vote_at_current']);
+            $has_voted = ($vote_value == 'yes' || $vote_value == 'Yes' || $vote_value == '1');
+            $vote_text = $has_voted ? 'VOTED' : 'NOT VOTED';
+            $vote_class = $has_voted ? 'vote-yes' : 'vote-no';
             $is_head = ($row['name'] == $head_name);
-            $head_badge = $is_head ? '<span class="badge-head">👑 Family Head</span>' : '';
+            $head_text = $is_head ? ' [HEAD]' : '';
+            $transfer_date = !empty($row['vote_transfer_date']) ? date('d/m/Y', strtotime($row['vote_transfer_date'])) : 'N/A';
             
-            $html .= <<<HTML
+            $html .= '
             <div class="member-card">
-                <div class="member-header">
-                    👤 {$row['name']} $head_badge
+                <div class="member-name">' . htmlspecialchars($row['name']) . $head_text . '</div>
+                <div class="member-detail">
+                    <span class="detail-label">CNIC:</span>
+                    <span class="detail-value">' . htmlspecialchars($row['cnic']) . '</span>
                 </div>
-                <div class="detail"><strong>CNIC:</strong> {$row['cnic']}</div>
-                <div class="detail"><strong>WhatsApp:</strong> {$row['whatsapp']}</div>
-                <div class="detail"><strong>Address:</strong> {$row['current_address']}</div>
-                <div class="detail"><strong>Vote:</strong> <span class="$vote_class">$vote_text</span></div>
-                <div class="detail"><strong>Gender:</strong> {$row['gender']}</div>
-                <div class="detail"><strong>Education:</strong> {$row['education']}</div>
-                <div class="detail"><strong>Role:</strong> {$row['family_role']}</div>
-            </div>
-HTML;
+                <div class="member-detail">
+                    <span class="detail-label">WhatsApp:</span>
+                    <span class="detail-value">' . htmlspecialchars($row['whatsapp']) . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Current Address:</span>
+                    <span class="detail-value">' . htmlspecialchars($row['current_address']) . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Gender:</span>
+                    <span class="detail-value">' . ucfirst($row['gender']) . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Education:</span>
+                    <span class="detail-value">' . htmlspecialchars($row['education']) . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Family Role:</span>
+                    <span class="detail-value">' . ucfirst($row['family_role']) . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Current Vote:</span>
+                    <span class="detail-value ' . $vote_class . '">' . $vote_text . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Old Vote Location:</span>
+                    <span class="detail-value">' . (!empty($row['old_vote_location']) ? htmlspecialchars($row['old_vote_location']) : 'N/A') . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Vote Transfer Date:</span>
+                    <span class="detail-value">' . $transfer_date . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Transfer Reason:</span>
+                    <span class="detail-value">' . (!empty($row['vote_transfer_reason']) ? htmlspecialchars($row['vote_transfer_reason']) : 'N/A') . '</span>
+                </div>
+                <div class="member-detail">
+                    <span class="detail-label">Transfer Notes:</span>
+                    <span class="detail-value">' . (!empty($row['vote_transfer_notes']) ? htmlspecialchars($row['vote_transfer_notes']) : 'N/A') . '</span>
+                </div>
+            </div>';
         }
     } else {
-        $html .= '<p style="grid-column: 1/-1; text-align: center;">No members found in this family.</p>';
+        $html .= '<p>No members found in this family.</p>';
     }
     
-    $html .= <<<HTML
+    $html .= '
         </div>
         <div class="footer">
-            <p>Generated on: " . date('d-m-Y h:i A') . "</p>
+            <p>Report Generated: ' . date('d-m-Y h:i A') . ' | Voter Management System</p>
         </div>
     </body>
-    </html>
-    HTML;
+    </html>';
     
     $dompdf->loadHtml($html);
     $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();
-    $dompdf->stream("Family_{$family['family_name']}_Report.pdf", array("Attachment" => 1));
+    $dompdf->stream("Family_" . $family['family_name'] . "_Report.pdf", array("Attachment" => 1));
     exit();
 }
 
@@ -281,112 +494,141 @@ HTML;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Print Report - Voter System</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
         .print-option {
             transition: all 0.3s ease;
         }
         .print-option:hover {
             transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
         }
         .search-type-btn {
             transition: all 0.2s ease;
         }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
     </style>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
     <div class="container mx-auto px-4 py-12">
-        <div class="max-w-4xl mx-auto">
+        <div class="max-w-5xl mx-auto">
             <!-- Header -->
-            <div class="text-center mb-10">
-                <h1 class="text-4xl font-bold text-gray-800 mb-3">📄 Print Report</h1>
-                <p class="text-gray-600">Select what you want to print</p>
+            <div class="text-center mb-12">
+                <div class="inline-block p-3 bg-white rounded-full shadow-lg mb-4">
+                    <svg class="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-5xl font-bold text-gray-800 mb-3">Print Report</h1>
+                <p class="text-lg text-gray-500">Generate professional reports for members and families</p>
             </div>
             
             <?php if(isset($error)): ?>
-            <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded" role="alert">
-                <p class="font-bold">⚠️ Error!</p>
+            <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-lg shadow-md" role="alert">
+                <p class="font-bold">⚠️ Error</p>
                 <p><?php echo $error; ?></p>
             </div>
             <?php endif; ?>
             
-            <div class="grid md:grid-cols-2 gap-6">
+            <div class="grid md:grid-cols-2 gap-8">
                 <!-- Member Print Option -->
-                <div class="print-option bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div class="bg-blue-600 p-4">
-                        <h2 class="text-xl font-bold text-white text-center">👤 Individual Member</h2>
+                <div class="print-option bg-white rounded-2xl shadow-xl overflow-hidden">
+                    <div class="gradient-bg p-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-white">Individual Member</h2>
+                            <svg class="w-10 h-10 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-white opacity-80 mt-2">Print report for a single family member</p>
                     </div>
                     <div class="p-6">
-                        <p class="text-gray-600 mb-4 text-center">Print report for a single family member</p>
                         <form method="POST" class="space-y-4">
                             <input type="hidden" name="print_type" value="member">
                             <div>
-                                <label class="block text-gray-700 font-medium mb-2">Search by CNIC or Name:</label>
+                                <label class="block text-gray-700 font-medium mb-2">Search by CNIC or Name</label>
                                 <input type="text" name="search_term" required 
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                                        placeholder="Enter CNIC number or Name">
                             </div>
                             <button type="submit" 
-                                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
-                                🔍 Print Member Report
+                                    class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-3 px-4 rounded-xl transition duration-300 transform hover:scale-[1.02]">
+                                <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                                </svg>
+                                Print Member Report
                             </button>
                         </form>
                     </div>
                 </div>
                 
                 <!-- Family Print Option -->
-                <div class="print-option bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div class="bg-green-600 p-4">
-                        <h2 class="text-xl font-bold text-white text-center">🏠 Complete Family</h2>
+                <div class="print-option bg-white rounded-2xl shadow-xl overflow-hidden">
+                    <div class="bg-gradient-to-r from-green-600 to-teal-600 p-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-white">Complete Family</h2>
+                            <svg class="w-10 h-10 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                        </div>
+                        <p class="text-white opacity-80 mt-2">Print report for entire family with all members</p>
                     </div>
                     <div class="p-6">
-                        <p class="text-gray-600 mb-4 text-center">Print report for entire family with all members</p>
-                        <form method="POST" class="space-y-4" id="familyForm">
+                        <form method="POST" id="familyForm" class="space-y-4">
                             <input type="hidden" name="print_type" value="family">
                             <input type="hidden" name="search_by" id="searchBy" value="id">
                             
                             <!-- Search Type Selection -->
-                            <div class="grid grid-cols-3 gap-2 mb-4">
-                                <button type="button" id="searchByIdBtn" class="search-type-btn py-2 px-2 bg-blue-600 text-white rounded-lg text-sm font-medium">
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" id="searchByIdBtn" class="search-type-btn py-2 px-3 bg-blue-600 text-white rounded-lg font-medium text-sm">
                                     🔢 ID
                                 </button>
-                                <button type="button" id="searchByFamilyNameBtn" class="search-type-btn py-2 px-2 bg-gray-300 text-gray-700 rounded-lg text-sm font-medium">
+                                <button type="button" id="searchByFamilyNameBtn" class="search-type-btn py-2 px-3 bg-gray-200 text-gray-700 rounded-lg font-medium text-sm">
                                     📛 Family Name
                                 </button>
-                                <button type="button" id="searchByHeadNameBtn" class="search-type-btn py-2 px-2 bg-gray-300 text-gray-700 rounded-lg text-sm font-medium">
+                                <button type="button" id="searchByHeadNameBtn" class="search-type-btn py-2 px-3 bg-gray-200 text-gray-700 rounded-lg font-medium text-sm">
                                     👤 Head Name
                                 </button>
                             </div>
                             
                             <!-- ID Search -->
                             <div id="idSearchDiv">
-                                <label class="block text-gray-700 font-medium mb-2">Family ID:</label>
+                                <label class="block text-gray-700 font-medium mb-2">Family ID</label>
                                 <input type="number" name="search_term" id="idSearch" 
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                                       placeholder="Enter Family ID (e.g., 1, 2, 3, 4)">
-                                <p class="text-xs text-gray-500 mt-1">Example: 1, 2, 3, 4</p>
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                       placeholder="Enter Family ID (e.g., 1, 2, 3)">
+                                <p class="text-xs text-gray-400 mt-1">Example: 1, 2, 3, 4</p>
                             </div>
                             
                             <!-- Family Name Search -->
                             <div id="familyNameSearchDiv" style="display: none;">
-                                <label class="block text-gray-700 font-medium mb-2">Family Name:</label>
+                                <label class="block text-gray-700 font-medium mb-2">Family Name</label>
                                 <input type="text" name="search_term_family" id="familyNameSearch" 
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                                       placeholder="Enter Family Name (e.g., Nasir Uddin)">
-                                <p class="text-xs text-gray-500 mt-1">Example: Nasir Uddin, Ghayas Uddin, Saima Tariq</p>
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                       placeholder="Enter Family Name">
+                                <p class="text-xs text-gray-400 mt-1">Example: Nasir Uddin, Ghayas Uddin</p>
                             </div>
                             
                             <!-- Head Name Search -->
                             <div id="headNameSearchDiv" style="display: none;">
-                                <label class="block text-gray-700 font-medium mb-2">Family Head Name:</label>
+                                <label class="block text-gray-700 font-medium mb-2">Family Head Name</label>
                                 <input type="text" name="search_term_head" id="headNameSearch" 
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                                       placeholder="Enter Head Name (e.g., Nasir)">
-                                <p class="text-xs text-gray-500 mt-1">Example: Nasir, Ghayas, Saima</p>
+                                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                       placeholder="Enter Head Name">
+                                <p class="text-xs text-gray-400 mt-1">Example: Nasir, Ghayas, Saima</p>
                             </div>
                             
                             <button type="submit" 
-                                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
-                                🖨️ Print Family Report
+                                    class="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white font-bold py-3 px-4 rounded-xl transition duration-300 transform hover:scale-[1.02] mt-4">
+                                <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                                </svg>
+                                Print Family Report
                             </button>
                         </form>
                     </div>
@@ -394,13 +636,73 @@ HTML;
             </div>
             
             <!-- Quick Links -->
-            <div class="mt-6 text-center">
-                <a href="user_dashboard.php" class="text-blue-600 hover:text-blue-800 inline-flex items-center gap-2">
-                    ← Back to Dashboard
+       <!-- Quick Links -->
+<div class="mt-8 text-center">
+    <div class="inline-flex gap-4">
+        <a href="javascript:void(0)" onclick="showDashboardOptions()" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 transition bg-white px-6 py-3 rounded-xl shadow-md">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Custom Modal for Dashboard Selection -->
+<div id="dashboardModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 transform transition-all">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-2xl p-5">
+            <h3 class="text-xl font-bold text-white text-center">Select Dashboard</h3>
+        </div>
+        <div class="p-6">
+            <p class="text-gray-600 text-center mb-6">Where would you like to go?</p>
+            <div class="space-y-3">
+                <a href="user_dashboard.php" class="flex items-center justify-between w-full p-4 bg-blue-50 hover:bg-blue-100 rounded-xl transition border border-blue-200">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <span class="font-semibold text-gray-800">User Dashboard</span>
+                    </div>
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </a>
+                <a href="dashboard.php" class="flex items-center justify-between w-full p-4 bg-purple-50 hover:bg-purple-100 rounded-xl transition border border-purple-200">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                        </svg>
+                        <span class="font-semibold text-gray-800">Main Dashboard</span>
+                    </div>
+                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
                 </a>
             </div>
+            <button onclick="closeModal()" class="w-full mt-4 py-2 text-gray-500 hover:text-gray-700 transition">
+                Cancel
+            </button>
         </div>
     </div>
+</div>
+
+<script>
+    function showDashboardOptions() {
+        document.getElementById('dashboardModal').style.display = 'flex';
+    }
+    
+    function closeModal() {
+        document.getElementById('dashboardModal').style.display = 'none';
+    }
+    
+    // Close modal when clicking outside
+    document.getElementById('dashboardModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeModal();
+        }
+    });
+</script>
     
     <script>
         const searchByIdBtn = document.getElementById('searchByIdBtn');
@@ -416,12 +718,10 @@ HTML;
         const familyForm = document.getElementById('familyForm');
         
         function resetButtons() {
-            searchByIdBtn.classList.remove('bg-blue-600', 'text-white');
-            searchByIdBtn.classList.add('bg-gray-300', 'text-gray-700');
-            searchByFamilyNameBtn.classList.remove('bg-blue-600', 'text-white');
-            searchByFamilyNameBtn.classList.add('bg-gray-300', 'text-gray-700');
-            searchByHeadNameBtn.classList.remove('bg-blue-600', 'text-white');
-            searchByHeadNameBtn.classList.add('bg-gray-300', 'text-gray-700');
+            [searchByIdBtn, searchByFamilyNameBtn, searchByHeadNameBtn].forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
         }
         
         function hideAllDivs() {
@@ -430,9 +730,8 @@ HTML;
             headNameSearchDiv.style.display = 'none';
         }
         
-        searchByIdBtn.addEventListener('click', function() {
+        searchByIdBtn.onclick = () => {
             resetButtons();
-            searchByIdBtn.classList.remove('bg-gray-300', 'text-gray-700');
             searchByIdBtn.classList.add('bg-blue-600', 'text-white');
             hideAllDivs();
             idSearchDiv.style.display = 'block';
@@ -440,11 +739,10 @@ HTML;
             idSearch.required = true;
             familyNameSearch.required = false;
             headNameSearch.required = false;
-        });
+        };
         
-        searchByFamilyNameBtn.addEventListener('click', function() {
+        searchByFamilyNameBtn.onclick = () => {
             resetButtons();
-            searchByFamilyNameBtn.classList.remove('bg-gray-300', 'text-gray-700');
             searchByFamilyNameBtn.classList.add('bg-blue-600', 'text-white');
             hideAllDivs();
             familyNameSearchDiv.style.display = 'block';
@@ -452,11 +750,10 @@ HTML;
             idSearch.required = false;
             familyNameSearch.required = true;
             headNameSearch.required = false;
-        });
+        };
         
-        searchByHeadNameBtn.addEventListener('click', function() {
+        searchByHeadNameBtn.onclick = () => {
             resetButtons();
-            searchByHeadNameBtn.classList.remove('bg-gray-300', 'text-gray-700');
             searchByHeadNameBtn.classList.add('bg-blue-600', 'text-white');
             hideAllDivs();
             headNameSearchDiv.style.display = 'block';
@@ -464,9 +761,9 @@ HTML;
             idSearch.required = false;
             familyNameSearch.required = false;
             headNameSearch.required = true;
-        });
+        };
         
-        familyForm.addEventListener('submit', function(e) {
+        familyForm.onsubmit = (e) => {
             const searchType = searchByInput.value;
             const existingHidden = familyForm.querySelector('input[name="search_term"]');
             if(existingHidden) existingHidden.remove();
@@ -481,25 +778,28 @@ HTML;
                     e.preventDefault();
                     alert('Please enter Family Name');
                 } else {
-                    const hiddenInput = document.createElement('input');
-                    hiddenInput.type = 'hidden';
-                    hiddenInput.name = 'search_term';
-                    hiddenInput.value = familyNameSearch.value;
-                    familyForm.appendChild(hiddenInput);
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'search_term';
+                    hidden.value = familyNameSearch.value;
+                    familyForm.appendChild(hidden);
                 }
             } else if(searchType === 'head_name') {
                 if(!headNameSearch.value) {
                     e.preventDefault();
                     alert('Please enter Head Name');
                 } else {
-                    const hiddenInput = document.createElement('input');
-                    hiddenInput.type = 'hidden';
-                    hiddenInput.name = 'search_term';
-                    hiddenInput.value = headNameSearch.value;
-                    familyForm.appendChild(hiddenInput);
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'search_term';
+                    hidden.value = headNameSearch.value;
+                    familyForm.appendChild(hidden);
                 }
             }
-        });
+        };
+        
+        // Initialize
+        searchByIdBtn.click();
     </script>
 </body>
 </html>

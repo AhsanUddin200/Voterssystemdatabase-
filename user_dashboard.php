@@ -97,14 +97,13 @@ if (isset($conn) && $conn) {
 
 <div class="max-w-7xl mx-auto p-4 sm:p-6 md:p-8">
     
-    <!-- 3D PREMIUM BANNER - Picture ko neeche kiya (thori aur neeche shift) -->
+    <!-- 3D PREMIUM BANNER -->
     <div class="relative mb-12 perspective-1000">
         <div class="relative transform-style-3d transition-all duration-500 hover:translate-y-[-8px]">
             <div class="absolute -inset-1 bg-gradient-to-r from-emerald-500 via-green-500 to-blue-500 rounded-2xl blur-xl opacity-50 group-hover:opacity-75 transition duration-500"></div>
             
             <div class="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl overflow-hidden shadow-2xl transform transition-all duration-500 min-h-[320px] md:min-h-[380px]">
                 
-                <!-- Picture ko neeche shift kiya - object-position: center 70% se picture upper se zyada dikhegi -->
                 <div class="absolute inset-0 overflow-hidden">
                     <img 
                         src="https://static.wixstatic.com/media/290a4a_ca760668557542b79bad40e91eb5e565~mv2.jpg/v1/fill/w_640,h_272,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/290a4a_ca760668557542b79bad40e91eb5e565~mv2.jpg"
@@ -112,17 +111,12 @@ if (isset($conn) && $conn) {
                         style="object-position: center -1%"
                         alt="voter banner"
                     >
-                    
-                    <!-- Dark Overlay with Gradient -->
                     <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent"></div>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
                 </div>
 
-                <!-- Content Container -->
                 <div class="relative z-10 p-8 md:p-10 lg:p-12">
                     <div class="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
-                        
-                        <!-- Text Content -->
                         <div class="flex-1 text-center lg:text-left transform transition-all duration-500 hover:translate-z-10">
                             <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-gradient-to-r from-emerald-500 to-green-600 rounded-full text-white text-xs font-bold mb-4 shadow-lg transform hover:scale-105 transition">
                                 <span class="relative flex h-2 w-2">
@@ -131,18 +125,13 @@ if (isset($conn) && $conn) {
                                 </span>
                                 <span> OFFICIAL VOTER SYSTEM </span>
                             </div>
-                            
-                            <div class="relative">
-                                <h2 class="text-3xl md:text-4xl lg:text-5xl font-black text-white mb-3 tracking-tight" style="text-shadow: 0 5px 15px rgba(0,0,0,0.5), 0 2px 0 rgba(255,255,255,0.1);">
-                                    Welcome to<br>
-                                    <span class="bg-gradient-to-r from-emerald-300 to-green-400 bg-clip-text text-transparent">Voter System</span>
-                                </h2>
-                            </div>
-                            
+                            <h2 class="text-3xl md:text-4xl lg:text-5xl font-black text-white mb-3 tracking-tight" style="text-shadow: 0 5px 15px rgba(0,0,0,0.5), 0 2px 0 rgba(255,255,255,0.1);">
+                                Welcome to<br>
+                                <span class="bg-gradient-to-r from-emerald-300 to-green-400 bg-clip-text text-transparent">Voter System</span>
+                            </h2>
                             <p class="text-white/90 text-base md:text-lg mb-4 max-w-lg mx-auto lg:mx-0">
                                 Search any voter by Name, CNIC, or Phone Number
                             </p>
-                            
                             <div class="flex flex-wrap gap-3 justify-center lg:justify-start mt-4">
                                 <div class="group relative">
                                     <div class="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-0 group-hover:opacity-50 transition"></div>
@@ -151,7 +140,6 @@ if (isset($conn) && $conn) {
                                         <span class="text-white text-sm font-medium">Search Members</span>
                                     </div>
                                 </div>
-                                
                                 <div class="group relative">
                                     <div class="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl blur opacity-0 group-hover:opacity-50 transition"></div>
                                     <div class="relative flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 transform transition-all duration-300 hover:scale-105 hover:bg-white/20 shadow-lg">
@@ -159,7 +147,6 @@ if (isset($conn) && $conn) {
                                         <span class="text-white text-sm font-medium">Vote Location</span>
                                     </div>
                                 </div>
-                                
                                 <div class="group relative">
                                     <div class="absolute inset-0 bg-gradient-to-r from-orange-500 to-red-500 rounded-xl blur opacity-0 group-hover:opacity-50 transition"></div>
                                     <div class="relative flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 transform transition-all duration-300 hover:scale-105 hover:bg-white/20 shadow-lg">
@@ -170,7 +157,6 @@ if (isset($conn) && $conn) {
                             </div>
                         </div>
                         
-                        <!-- Stats Card - Ab actual database values show karega -->
                         <div class="hidden xl:block transform transition-all duration-500 hover:translate-x-[-10px]">
                             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 shadow-xl transform rotate-3 hover:rotate-0 transition">
                                 <div class="text-center">
@@ -270,6 +256,10 @@ if (isset($conn) && $conn) {
                             <a href="?view_family=<?php echo $member['family_id']; ?>&search_type=<?php echo $search_type; ?>&search=<?php echo urlencode($search_value); ?>" class="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600 transition whitespace-nowrap">
                                 <i data-lucide="eye" class="w-4 h-4 inline"></i> View Family
                             </a>
+                            <!-- NEW PRINT FAMILY BUTTON -->
+                            <a href="print_family.php" onclick="return setFamilyId(<?php echo $member['family_id']; ?>)" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition whitespace-nowrap">
+                                <i data-lucide="printer" class="w-4 h-4 inline"></i> Print Family
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -292,9 +282,15 @@ if (isset($conn) && $conn) {
                 <i data-lucide="home" class="w-6 h-6"></i> 
                 Family: <?php echo htmlspecialchars($family_info['family_name']); ?>
             </h3>
-            <a href="?search_type=<?php echo $search_type; ?>&search=<?php echo urlencode($search_value); ?>" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition text-sm">
-                ← Back to Results
-            </a>
+            <div class="flex gap-2">
+                <a href="?search_type=<?php echo $search_type; ?>&search=<?php echo urlencode($search_value); ?>" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition text-sm">
+                    ← Back to Results
+                </a>
+                <!-- PRINT FAMILY BUTTON IN FAMILY VIEW -->
+                <a href="print_family.php?id=<?php echo $view_family; ?>" target="_blank" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm flex items-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Print Family Report
+                </a>
+            </div>
         </div>
         
         <div class="overflow-x-auto">
@@ -310,7 +306,7 @@ if (isset($conn) && $conn) {
                             <td class="p-3"><?php echo htmlspecialchars($member['cnic']); ?></td>
                             <td class="p-3 capitalize"><span class="px-2 py-1 rounded-full text-xs <?php echo ($member['gender'] == 'male') ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'; ?>"><?php echo $member['gender']; ?></span></td>
                             <td class="p-3 capitalize"><?php echo $member['role'] ?: 'N/A'; ?></td>
-                            <td class="p-3 capitalize"><span class="px-2 py-1 rounded-full text-xs <?php echo ($member['family_role'] == 'head') ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'; ?>"><?php echo ($member['family_role'] == 'head') ? 'Head of Family' : 'Family Member'; ?></span></td>
+                            <td class="p-3 capitalize"><span class="px-2 py-1 rounded-full text-xs <?php echo ($member['family_role'] == 'head') ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'; ?>"><?php echo ($member['family_role'] == 'head') ? '👑 Head of Family' : 'Family Member'; ?></span></td>
                             <td class="p-3">
                                 <?php if($member['vote_at_current'] == 'yes') { ?>
                                     <div class="text-xs"><span class="text-green-600 font-medium">✅ Current Address</span><br><span class="text-gray-500 text-xs"><?php echo htmlspecialchars(substr($member['current_address'], 0, 30)); ?></span></div>
@@ -343,7 +339,30 @@ if (isset($conn) && $conn) {
     <?php } ?>
 </div>
 
+<!-- JavaScript to store family ID in session/localStorage before redirecting -->
 <script>
+    function setFamilyId(familyId) {
+        // Store family ID in localStorage
+        localStorage.setItem('print_family_id', familyId);
+        // Also store in sessionStorage as backup
+        sessionStorage.setItem('print_family_id', familyId);
+        return true;
+    }
+    
+    // Check if we have stored family ID and redirect to print page
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewFamily = urlParams.get('view_family');
+        
+        // If print_family.php is loaded without ID, check storage
+        if (window.location.pathname.includes('print_family.php') && !window.location.search.includes('id=')) {
+            const storedId = localStorage.getItem('print_family_id') || sessionStorage.getItem('print_family_id');
+            if (storedId) {
+                window.location.href = 'print_family.php?id=' + storedId;
+            }
+        }
+    };
+    
     lucide.createIcons();
 </script>
 </body>

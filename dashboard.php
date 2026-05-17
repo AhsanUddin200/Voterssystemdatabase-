@@ -201,6 +201,11 @@ if(isset($_GET['view_tanzeem']) && !empty($_GET['view_tanzeem'])) {
             <i data-lucide="folder-tree" class="w-5 h-5"></i> All Families
         </a>
     </li>
+    <li>
+        <a href="print_family.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-gray-700">
+            <i data-lucide="printer" class="w-5 h-5"></i> Print Report
+        </a>
+    </li>
     <li class="mt-4 pt-3 border-t border-gray-200">
         <a href="logout.php" class="flex items-center gap-3 p-3 rounded-xl sidebar-link font-medium text-red-600 hover:bg-red-50">
             <i data-lucide="log-out" class="w-5 h-5"></i> Logout
